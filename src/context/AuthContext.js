@@ -3,14 +3,24 @@ import React, { createContext, useState, useCallback } from "react";
 export const AuthContext = createContext();
 
 export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(null);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [user, setUser] = useState(() => {
+    try {
+      const savedUser = localStorage.getItem("user");
+      return savedUser ? JSON.parse(savedUser) : null;
+    } catch (e) {
+      return null;
+    }
+  });
+  const [isAuthenticated, setIsAuthenticated] = useState(() => {
+    return !!localStorage.getItem("user");
+  });
   const [loading, setLoading] = useState(false);
 
   const login = useCallback((userData) => {
-    setUser(userData);
+    const userToSave = userData.user || userData;
+    setUser(userToSave);
     setIsAuthenticated(true);
-    // Store token in localStorage if provided
+    localStorage.setItem("user", JSON.stringify(userToSave));
     if (userData.token) {
       localStorage.setItem("token", userData.token);
     }
@@ -19,12 +29,15 @@ export const AuthProvider = ({ children }) => {
   const logout = useCallback(() => {
     setUser(null);
     setIsAuthenticated(false);
+    localStorage.removeItem("user");
     localStorage.removeItem("token");
   }, []);
 
   const signup = useCallback((userData) => {
-    setUser(userData);
+    const userToSave = userData.user || userData;
+    setUser(userToSave);
     setIsAuthenticated(true);
+    localStorage.setItem("user", JSON.stringify(userToSave));
     if (userData.token) {
       localStorage.setItem("token", userData.token);
     }

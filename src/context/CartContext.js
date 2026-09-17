@@ -1,16 +1,32 @@
-import React, { createContext, useState, useCallback } from "react";
+import React, { createContext, useState, useEffect, useCallback } from "react";
 
 export const CartContext = createContext();
 
 export const CartProvider = ({ children }) => {
-  const [cart, setCart] = useState([]);
+  const [cart, setCart] = useState(() => {
+    try {
+      const savedCart = localStorage.getItem("cart");
+      return savedCart ? JSON.parse(savedCart) : [];
+    } catch (e) {
+      console.error("Failed to parse cart from localStorage", e);
+      return [];
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("cart", JSON.stringify(cart));
+    } catch (e) {
+      console.error("Failed to save cart to localStorage", e);
+    }
+  }, [cart]);
 
   const addToCart = useCallback((product) => {
     setCart(prevCart => {
-      const existingItem = prevCart.find(item => item._id === product._id);
+      const existingItem = prevCart.find(item => (item._id || item.id) === (product._id || product.id));
       if (existingItem) {
         return prevCart.map(item =>
-          item._id === product._id
+          (item._id || item.id) === (product._id || product.id)
             ? { ...item, quantity: (item.quantity || 1) + 1 }
             : item
         );
@@ -20,7 +36,7 @@ export const CartProvider = ({ children }) => {
   }, []);
 
   const removeFromCart = useCallback((productId) => {
-    setCart(prevCart => prevCart.filter(item => item._id !== productId));
+    setCart(prevCart => prevCart.filter(item => (item._id || item.id) !== productId));
   }, []);
 
   const updateQuantity = useCallback((productId, quantity) => {
@@ -29,7 +45,7 @@ export const CartProvider = ({ children }) => {
     } else {
       setCart(prevCart =>
         prevCart.map(item =>
-          item._id === productId ? { ...item, quantity } : item
+          (item._id || item.id) === productId ? { ...item, quantity } : item
         )
       );
     }

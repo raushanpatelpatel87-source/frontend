@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import ProductCard from "../../components/ProductCard/ProductCard";
 import { apiService } from "../../services/apiService";
 import "./Home.css";
@@ -7,6 +8,8 @@ const Home = () => {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [searchParams] = useSearchParams();
+  const searchQuery = searchParams.get("search") || "";
 
   useEffect(() => {
     loadProducts();
@@ -25,6 +28,10 @@ const Home = () => {
       setLoading(false);
     }
   };
+
+  const displayedProducts = products.filter(product =>
+    product.name.toLowerCase().includes(searchQuery.toLowerCase())
+  );
 
   if (loading) {
     return (
@@ -53,12 +60,14 @@ const Home = () => {
       </div>
 
       <div className="products-section">
-        <h2>Featured Products</h2>
-        {products.length === 0 ? (
-          <div className="no-products">No products available</div>
+        <h2>
+          {searchQuery ? `Search Results for "${searchQuery}"` : "Featured Products"}
+        </h2>
+        {displayedProducts.length === 0 ? (
+          <div className="no-products">No products found</div>
         ) : (
           <div className="products-grid">
-            {products.map((product) => (
+            {displayedProducts.map((product) => (
               <ProductCard key={product._id || product.id} product={product} />
             ))}
           </div>
